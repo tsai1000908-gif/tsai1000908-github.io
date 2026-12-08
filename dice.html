@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>雙骰大富翁 × 魔王討伐 RPG</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131b2e;
+      --border: #263354;
+      --primary: #6366f1;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --success: #10b981;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #1e1b4b 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .container { width: 100%; max-width: 760px; }
+    .top-nav {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+    .back-btn {
+      text-decoration: none; color: var(--muted); background: var(--card);
+      border: 1px solid var(--border); padding: 8px 14px; border-radius: 10px;
+      font-size: 0.9rem; transition: 0.2s;
+    }
+    .back-btn:hover { color: #fff; border-color: var(--primary); }
+    h1 {
+      text-align: center; font-size: 1.7rem;
+      background: linear-gradient(90deg, #a855f7, #ec4899, #f59e0b);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .subtitle { text-align: center; color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; margin-bottom: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+    /* Setup Screen */
+    .form-group { margin-bottom: 14px; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; color: #cbd5e1; }
+    input[type="text"] {
+      width: 100%; padding: 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: #0f172a; color: #fff; font-size: 1rem;
+    }
+    .skill-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .skill-card {
+      border: 2px solid var(--border); background: #0f172a; border-radius: 12px;
+      padding: 12px; cursor: pointer; transition: 0.2s;
+    }
+    .skill-card:hover { border-color: #6366f1; }
+    .skill-card.active { border-color: #f59e0b; background: rgba(245, 158, 11, 0.12); }
+    .skill-title { font-weight: bold; margin-bottom: 4px; font-size: 1rem; }
+    .skill-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+    .btn {
+      width: 100%; padding: 13px; border: none; border-radius: 12px;
+      font-size: 1.05rem; font-weight: bold; cursor: pointer; transition: 0.2s;
+      color: #fff;
+    }
+    .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(99,102,241,0.4); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* HUD */
+    .hud-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .stat-box { background: #0f172a; padding: 12px; border-radius: 12px; border: 1px solid var(--border); }
+    .bar-bg { width: 100%; height: 10px; background: #1e293b; border-radius: 99px; overflow: hidden; margin: 6px 0; }
+    .bar-fill { height: 100%; transition: width 0.4s ease; }
+    .hp-player { background: linear-gradient(90deg, #10b981, #34d399); }
+    .hp-boss { background: linear-gradient(90deg, #ef4444, #f97316); }
+    .rage-fill { background: linear-gradient(90deg, #f59e0b, #ec4899); }
+    .radar-wrap {
+      background: #0f172a; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .radar-track {
+      display: grid; grid-template-columns: repeat(25, 1fr); gap: 2px; margin: 8px 0;
+    }
+    .radar-cell {
+      height: 14px; background: #1e293b; border-radius: 3px;
+      display: flex; align-items: center; justify-content: center; font-size: 11px;
+    }
+    .pos-info { display: flex; justify-content: space-between; font-size: 0.85rem; color: #cbd5e1; flex-wrap: wrap; gap: 6px; }
+
+    /* Dice Arena */
+    .arena {
+      display: flex; justify-content: space-around; align-items: center;
+      background: #0f172a; padding: 18px; border-radius: 14px; border: 1px solid var(--border);
+      margin-bottom: 14px; text-align: center;
+    }
+    .dice-pair { display: flex; gap: 10px; justify-content: center; margin: 10px 0; }
+    .dice {
+      width: 54px; height: 54px; background: #fff; color: #0f172a;
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem; font-weight: 900; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+    .dice.boss-dice { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
+    .rolling { animation: shake 0.4s infinite; }
+    @keyframes shake {
+      0% { transform: rotate(0deg) scale(1.05); }
+      25% { transform: rotate(12deg) scale(1.05); }
+      50% { transform: rotate(-12deg) scale(1.05); }
+      75% { transform: rotate(8deg) scale(1.05); }
+      100% { transform: rotate(0deg) scale(1.05); }
+    }
+
+    /* Shop & Actions */
+    .shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .shop-btn {
+      background: #1e293b; border: 1px solid var(--border); color: #fff;
+      padding: 10px 6px; border-radius: 10px; cursor: pointer; font-size: 0.85rem; transition: 0.2s;
+    }
+    .shop-btn:hover { border-color: var(--accent); background: #27354f; }
+    .ult-btn {
+      background: linear-gradient(90deg, #dc2626, #f59e0b);
+      margin-bottom: 10px; animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+
+    /* Log */
+    .log-box {
+      height: 190px; overflow-y: auto; background: #090d16;
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      font-size: 0.9rem; line-height: 1.55;
+    }
+    .log-entry { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px dashed #1e293b; }
+    .hidden { display: none !important; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal {
+      background: var(--card); border: 2px solid var(--accent); border-radius: 16px;
+      padding: 22px; max-width: 400px; width: 100%; text-align: center;
+    }
+    .modal-btns { display: flex; gap: 10px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="top-nav">
+    <a href="index.html" class="back-btn">🏠 返回遊戲基地</a>
+    <span style="color: var(--accent); font-weight: bold; font-size: 0.9rem;">💎 50格全事件・兩圈奪冠</span>
+  </div>
+
+  <h1>🎲 雙骰大富翁 × 魔王討伐 RPG</h1>
+  <p class="subtitle">率先跑完 100 格（兩圈）或將魔王血量歸零，即可稱霸全服！</p>
+
+  <!-- 1. 創角畫面 -->
+  <div id="setup-screen" class="panel">
+    <div class="form-group">
+      <label>🧙‍♂️ 冒險者名字</label>
+      <input type="text" id="player-name" placeholder="請輸入你的名字（預設：無名神王）" />
+    </div>
+    <div class="form-group">
+      <label>⚔️ 本命神器</label>
+      <input type="text" id="weapon-name" placeholder="例如：絞鯊狂鱗、魔導神杖（預設：滅世神劍）" />
+    </div>
+    <div class="form-group">
+      <label>✨ 覺醒先天幸運骰子血脈（出發起算）</label>
+      <div class="skill-grid" id="skill-list">
+        <div class="skill-card active" data-skill="purple">
+          <div class="skill-title">💜 魔法紫（持續 3 回合）</div>
+          <div class="skill-desc">第一顆骰子保證 6 點，另一顆隨機。</div>
+        </div>
+        <div class="skill-card" data-skill="blue">
+          <div class="skill-title">💙 星空藍（持續 1 回合）</div>
+          <div class="skill-desc">必定擲出神級「豹子」，點數隨機。</div>
+        </div>
+        <div class="skill-card" data-skill="red">
+          <div class="skill-title">❤️ 勇氣紅（持續 1 回合）</div>
+          <div class="skill-desc">若魔王獲勝，完美格擋！魔王不前進且零傷害。</div>
+        </div>
+        <div class="skill-card" data-skill="gold">
+          <div class="skill-title">💛 幸運金（持續 3 回合）</div>
+          <div class="skill-desc">魔王若擲出豹子，強制重擲直到不是豹子。</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="startGame()">🚀 踏上史詩長征</button>
+  </div>
+
+  <!-- 2. 遊戲主畫面 -->
+  <div id="game-screen" class="hidden">
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; font-size:0.9rem;">
+        <span>第 <b id="ui-round" style="color:var(--accent)">1</b> 回合</span>
+        <span>🪙 金幣：<b id="ui-gold" style="color:#fbbf24">300</b></span>
+        <span>⚔️ <b id="ui-weapon">+1 滅世神劍</b> (攻:<span id="ui-atk">165</span>)</span>
+        <span>✨ 血脈：<b id="ui-skill" style="color:#c084fc">魔法紫 (3)</b></span>
+      </div>
+
+      <div class="hud-grid">
+        <div class="stat-box">
+          <div style="display:flex; justify-content:space-between; font-size:0.88rem;">
+            <b id="ui-pname">🏃 玩家</b>
+            <span id="ui-php-text">1000/1000</span>
+          </div>
+          <div class="bar-bg"><div id="ui-php-bar" class="bar-fill hp-player" style="width:100%"></div></div>
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:#fbbf24;">
+            <span>🔥 覺醒怒氣</span><span id="ui-rage-text">0%</span>
+          </div>
+          <div class="bar-bg" style="height:6px;"><div id="ui-rage-bar" class="bar-fill rage-fill" style="width:0%"></div></div>
+        </div>
+
+        <div class="stat-box">
+          <div style="display:flex; justify-content:space-between; font-size:0.88rem;">
+            <b>👹 暗黑魔王</b>
+            <span id="ui-bhp-text">1500/1500</span>
+          </div>
+          <div class="bar-bg"><div id="ui-bhp-bar" class="bar-fill hp-boss" style="width:100%"></div></div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-top:8px;">
+            🎫 作弊豹子券：<b id="ui-ticket" style="color:#fff">0</b> 張
+          </div>
+        </div>
+      </div>
+
+      <!-- 雷達與位置 -->
+      <div class="radar-wrap">
+        <div class="pos-info">
+          <span>🏃 你：第 <b id="ui-plap">1</b> 圈｜<b id="ui-ptile" style="color:#34d399">🚩 創世起點</b> (<span id="ui-ppos">0</span>/100)</span>
+        </div>
+        <div class="radar-track" id="radar-track"></div>
+        <div class="pos-info">
+          <span>👹 魔王：第 <b id="ui-clap">1</b> 圈｜<b id="ui-ctile" style="color:#f87171">🚩 創世起點</b> (<span id="ui-cpos">0</span>/100)</span>
+        </div>
+      </div>
+
+      <!-- 雙骰對決區 -->
+      <div class="arena">
+        <div>
+          <div style="font-size:0.9rem; color:#93c5fd;">你的雙骰</div>
+          <div class="dice-pair">
+            <div class="dice" id="pd1">?</div>
+            <div class="dice" id="pd2">?</div>
+          </div>
+          <div id="ptotal" style="font-weight:bold; color:#34d399;">總點數：-</div>
+        </div>
+        <div style="font-size:1.5rem; font-weight:900; color:var(--accent);">VS</div>
+        <div>
+          <div style="font-size:0.9rem; color:#fca5a5;">魔王雙骰</div>
+          <div class="dice-pair">
+            <div class="dice boss-dice" id="cd1">?</div>
+            <div class="dice boss-dice" id="cd2">?</div>
+          </div>
+          <div id="ctotal" style="font-weight:bold; color:#f87171;">總點數：-</div>
+        </div>
+      </div>
+
+      <!-- 戰術商店與按鈕 -->
+      <div class="shop-grid">
+        <button class="shop-btn" onclick="buyUpgrade()">🔨 鍛造武器<br><small style="color:#fbbf24">150 金幣</small></button>
+        <button class="shop-btn" onclick="buyTicket()">🎫 買豹子券<br><small style="color:#fbbf24">250 金幣</small></button>
+        <button class="shop-btn" onclick="buyPotion()">🧪 喝大紅水<br><small style="color:#fbbf24">100 金幣</small></button>
+      </div>
+      <button id="ult-btn" class="btn ult-btn hidden" onclick="castUltimate()">💥 施放【神器覺醒奧義・滅世終焉斬】！</button>
+      <button id="roll-btn" class="btn btn-primary" onclick="playTurn()">🎲 擲出雙骰！</button>
+    </div>
+
+    <div class="panel">
+      <div style="font-weight:bold; margin-bottom:8px; font-size:0.95rem;">📜 冒險戰報紀錄</div>
+      <div class="log-box" id="log-box"></div>
+    </div>
+  </div>
+
+  <!-- 3. 結算畫面 -->
+  <div id="end-screen" class="panel hidden" style="text-align:center;">
+    <h2 id="end-title" style="font-size:1.8rem; margin-bottom:10px;"></h2>
+    <p id="end-desc" style="color:#cbd5e1; margin-bottom:20px; line-height:1.6;"></p>
+    <button class="btn btn-primary" onclick="resetToSetup()">🔄 再來一場十兆級神話對決</button>
+  </div>
+</div>
+
+<!-- 女巫藥水抉擇彈窗 -->
+<div id="witch-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3 style="color:var(--accent); margin-bottom:8px;">🧙‍♀️ 女巫的神祕藥水</h3>
+    <p style="font-size:0.95rem; line-height:1.5; color:#e2e8f0;">
+      女巫遞給你一瓶發光的紫紅色藥水：<br>
+      65% 機率<b>狂奔 7 格＋怒氣全滿</b>，35% 機率<b>變成青蛙倒退 4 格</b>！要喝嗎？
+    </p>
+    <div class="modal-btns">
+      <button class="btn" style="background:var(--success);" onclick="resolveWitch(true)">🧪 一口喝下！</button>
+      <button class="btn" style="background:#475569;" onclick="resolveWitch(false)">🚶 禮貌拒絕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const board = [
+    "🚩 創世起點", "🌲 幽暗森林", "❓ 機會", "💰 哥布林金庫", "⛲ 許願池",
+    "⛰️ 矮人鍛造廠", "🔮 命運", "🐺 荒野狼群", "⚡ 加速神殿", "🏕️ 旅人營地",
+    "🌊 迷霧海岸", "❓ 機會", "⛵ 幽靈船塢", "💎 水晶礦脈", "🌀 空間傳送門",
+    "🏜️ 炙熱沙漠", "🔮 命運", "🦂 沙蟲巢穴", "🌴 綠洲神泉", "🏛️ 古代遺跡",
+    "🌋 熔岩裂谷", "❓ 機會", "🔥 炎魔祭壇", "⚔️ 勇者試煉場", "⛲ 大許願池",
+    "❄️ 永凍冰原", "🔮 命運", "🧊 冰霜巨龍巢", "🛷 極地雪橇站", "🌌 極光聖地",
+    "☁️ 天空之城", "❓ 機會", "🕊️ 獅鷲獸棲地", "⚡ 雷霆高塔", "🌈 彩虹橋",
+    "☠️ 劇毒沼澤", "🔮 命運", "🧙‍♀️ 女巫小屋", "🧪 鍊金實驗室", "🌀 神秘蟲洞",
+    "🏰 魔王城外圍", "❓ 機會", "🛡️ 皇家騎士團", "👑 黃金王座廳", "⛲ 命運許願池",
+    "🌠 星辰迴廊", "🔮 終極命運", "🐉 遠古龍神殿", "⚡ 終極加速陣", "🏆 榮耀凱旋門"
+  ];
+  const MAP_SIZE = board.length;
+  const WIN_STEPS = MAP_SIZE * 2;
+
+  let selectedSkill = "purple";
+  let state = {};
+
+  document.querySelectorAll(".skill-card").forEach(card => {
+    card.addEventListener("click", () => {
+      document.querySelectorAll(".skill-card").forEach(c => c.classList.remove("active"));
+      card.classList.add("active");
+      selectedSkill = card.dataset.skill;
+    });
+  });
+
+  function rand(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function addLog(msg, color = "#e2e8f0") {
+    const box = document.getElementById("log-box");
+    const div = document.createElement("div");
+    div.className = "log-entry";
+    div.style.color = color;
+    div.innerHTML = msg;
+    box.prepend(div);
+  }
+
+  function startGame() {
+    const pname = document.getElementById("player-name").value.trim() || "無名神王";
+    const wname = document.getElementById("weapon-name").value.trim() || "滅世神劍";
+    const skillMeta = {
+      purple: { name: "魔法紫", turns: 3 },
+      blue:   { name: "星空藍", turns: 1 },
+      red:    { name: "勇氣紅", turns: 1 },
+      gold:   { name: "幸運金", turns: 3 }
+    };
+
+    state = {
+      pname, wname,
+      skillType: selectedSkill,
+      skillName: skillMeta[selectedSkill].name,
+      skillTurns: skillMeta[selectedSkill].turns,
+      pPos: 0, cPos: 0,
+      pHp: 1000, pMaxHp: 1000,
+      bHp: 1500, bMaxHp: 1500,
+      wLv: 1, gold: 300, rage: 0, tickets: 0,
+      round: 1, busy: false
+    };
+
+    document.getElementById("log-box").innerHTML = "";
+    document.getElementById("setup-screen").classList.add("hidden");
+    document.getElementById("end-screen").classList.add("hidden");
+    document.getElementById("game-screen").classList.remove("hidden");
+
+    addLog(`⚡ 覺醒完成！<b>${pname}</b> 手持【+1 ${wname}】，帶著 300 金幣踏上 50 格史詩長征！`, "#a5b4fc");
+    updateUI();
+  }
+
+  function getAtk() {
+    return 120 + state.wLv * 45;
+  }
+
+  function updateUI() {
+    document.getElementById("ui-round").textContent = state.round;
+    document.getElementById("ui-gold").textContent = state.gold;
+    document.getElementById("ui-weapon").textContent = `+${state.wLv} ${state.wname}`;
+    document.getElementById("ui-atk").textContent = getAtk();
+    document.getElementById("ui-skill").textContent = state.skillTurns > 0
+      ? `${state.skillName} (${state.skillTurns}回合)` : "已耗盡";
+
+    document.getElementById("ui-pname").textContent = `🏃 ${state.pname}`;
+    document.getElementById("ui-php-text").textContent = `${Math.max(0, state.pHp)}/${state.pMaxHp}`;
+    document.getElementById("ui-php-bar").style.width = `${Math.max(0, state.pHp / state.pMaxHp * 100)}%`;
+
+    document.getElementById("ui-rage-text").textContent = `${state.rage}%`;
+    document.getElementById("ui-rage-bar").style.width = `${state.rage}%`;
+
+    document.getElementById("ui-bhp-text").textContent = `${Math.max(0, state.bHp)}/${state.bMaxHp}`;
+    document.getElementById("ui-bhp-bar").style.width = `${Math.max(0, state.bHp / state.bMaxHp * 100)}%`;
+    document.getElementById("ui-ticket").textContent = state.tickets;
+
+    document.getElementById("ui-plap").textContent = Math.floor(state.pPos / MAP_SIZE) + 1;
+    document.getElementById("ui-ptile").textContent = board[state.pPos % MAP_SIZE];
+    document.getElementById("ui-ppos").textContent = state.pPos;
+
+    document.getElementById("ui-clap").textContent = Math.floor(state.cPos / MAP_SIZE) + 1;
+    document.getElementById("ui-ctile").textContent = board[state.cPos % MAP_SIZE];
+    document.getElementById("ui-cpos").textContent = state.cPos;
+
+    // 雷達繪製
+    const track = document.getElementById("radar-track");
+    track.innerHTML = "";
+    const pIdx = Math.min(24, Math.floor((state.pPos % MAP_SIZE) / MAP_SIZE * 25));
+    const cIdx = Math.min(24, Math.floor((state.cPos % MAP_SIZE) / MAP_SIZE * 25));
+    for (let i = 0; i < 25; i++) {
+      const cell = document.createElement("div");
+      cell.className = "radar-cell";
+      if (i === pIdx && i === cIdx) cell.textContent = "⚔️";
+      else if (i === pIdx) cell.textContent = "🏃";
+      else if (i === cIdx) cell.textContent = "👹";
+      track.appendChild(cell);
+    }
+
+    const ultBtn = document.getElementById("ult-btn");
+    if (state.rage >= 100) ultBtn.classList.remove("hidden");
+    else ultBtn.classList.add("hidden");
+  }
+
+  function buyUpgrade() {
+    if (state.busy) return;
+    if (state.gold < 150) return addLog("❌ 金幣不足 150G，無法鍛造！", "#f87171");
+    state.gold -= 150;
+    state.wLv++;
+    addLog(`🔨 【鍛造成功】你的【${state.wname}】強化至 +${state.wLv}！攻擊力暴增至 ${getAtk()}！`, "#fbbf24");
+    updateUI();
+  }
+
+  function buyTicket() {
+    if (state.busy) return;
+    if (state.gold < 250) return addLog("❌ 金幣不足 250G，無法購買豹子券！", "#f87171");
+    state.gold -= 250;
+    state.tickets++;
+    addLog("🎫 【黑市交易】購得 1 張「作弊豹子券」，下次擲骰自動發動雙 6！", "#c084fc");
+    updateUI();
+  }
+
+  function buyPotion() {
+    if (state.busy) return;
+    if (state.gold < 100) return addLog("❌ 金幣不足 100G！", "#f87171");
+    state.gold -= 100;
+    state.pHp = Math.min(state.pMaxHp, state.pHp + 350);
+    addLog(`🧪 【生命恢復】飲用特級藥水，HP 恢復至 ${state.pHp}！`, "#34d399");
+    updateUI();
+  }
+
+  function castUltimate() {
+    if (state.busy || state.rage < 100) return;
+    state.rage = 0;
+    const dmg = getAtk() * 3;
+    state.bHp -= dmg;
+    state.pPos += 10;
+    addLog(`🌌💥 【神話奧義・${state.wname}・滅世終焉斬】造成 <b>${dmg}</b> 點毀滅傷害，並乘風推進 10 格！`, "#f59e0b");
+    updateUI();
+    checkGameOver();
+  }
+
+  function playTurn() {
+    if (state.busy) return;
+    state.busy = true;
+    document.getElementById("roll-btn").disabled = true;
+
+    const diceEls = ["pd1", "pd2", "cd1", "cd2"].map(id => document.getElementById(id));
+    diceEls.forEach(el => el.classList.add("rolling"));
+
+    setTimeout(() => {
+      diceEls.forEach(el => el.classList.remove("rolling"));
+      resolveDice();
+    }, 450);
+  }
+
+  function resolveDice() {
+    let pd1, pd2;
+    if (state.tickets > 0) {
+      state.tickets--;
+      pd1 = 6; pd2 = 6;
+      addLog("🎫 【作弊豹子券發動】直接強制雙 6 帝王豹子！！", "#e879f9");
+    } else if (state.skillTurns > 0 && state.skillType === "purple") {
+      pd1 = 6; pd2 = rand(1, 6);
+      addLog("💜 【魔法紫發動】第一顆骰子鎖定為 6！", "#c084fc");
+    } else if (state.skillTurns > 0 && state.skillType === "blue") {
+      pd1 = rand(1, 6); pd2 = pd1;
+      addLog("💙 【星空藍發動】必定擲出豹子！", "#60a5fa");
+    } else {
+      pd1 = rand(1, 6); pd2 = rand(1, 6);
+    }
+
+    let cd1 = rand(1, 6), cd2 = rand(1, 6);
+    if (state.skillTurns > 0 && state.skillType === "gold") {
+      while (cd1 === cd2) {
+        addLog("💛 【幸運金發動】偵測到魔王擲出豹子，強制重擲！", "#facc15");
+        cd1 = rand(1, 6); cd2 = rand(1, 6);
+      }
+    }
+
+    const pTotal = pd1 + pd2;
+    const cTotal = cd1 + cd2;
+    document.getElementById("pd1").textContent = pd1;
+    document.getElementById("pd2").textContent = pd2;
+    document.getElementById("ptotal").textContent = `總點數：${pTotal}`;
+    document.getElementById("cd1").textContent = cd1;
+    document.getElementById("cd2").textContent = cd2;
+    document.getElementById("ctotal").textContent = `總點數：${cTotal}`;
+
+    const pBaozi = (pd1 === pd2);
+    const cBaozi = (cd1 === cd2);
+    let winner = "none", steps = 0;
+
+    if (pBaozi && !cBaozi) {
+      const dmg = Math.floor(getAtk() * 1.8);
+      state.bHp -= dmg;
+      state.rage = Math.min(100, state.rage + 40);
+      state.gold += 150;
+      steps = 6; winner = "player";
+      addLog(`🔥 【玩家豹子通殺】揮舞【+${state.wLv} ${state.wname}】劈出 <b>${dmg}</b> 暴擊傷害！衝刺 6 格，得 150G！`, "#34d399");
+    } else if (cBaozi && !pBaozi) {
+      steps = 6; winner = "computer";
+      addLog("⚡ 【魔王豹子通殺】魔王發動暗黑衝擊！", "#f87171");
+    } else if (pTotal > cTotal) {
+      steps = Math.max(2, pTotal - cTotal);
+      const dmg = getAtk() + steps * 15;
+      state.bHp -= dmg;
+      state.rage = Math.min(100, state.rage + 25);
+      state.gold += 80;
+      winner = "player";
+      addLog(`🎉 【點數壓制】砍出 <b>${dmg}</b> 點傷害，前進 ${steps} 格，獲得 80G！`, "#6ee7b7");
+    } else if (cTotal > pTotal) {
+      steps = Math.max(2, cTotal - pTotal);
+      winner = "computer";
+      addLog(`💥 【魔王反擊】魔王點數較大，準備前進 ${steps} 格！`, "#fca5a5");
+    } else {
+      state.rage = Math.min(100, state.rage + 15);
+      state.gold += 50;
+      addLog("🤝 【兵器交鋒平手】雙方震開，獲得 50G，怒氣上升 15%！", "#cbd5e1");
+    }
+
+    if (winner === "player") {
+      state.pPos += steps;
+      const tile = board[state.pPos % MAP_SIZE];
+      addLog(`➡️ 你抵達第 ${state.pPos % MAP_SIZE + 1} 格【<b>${tile}</b>】！`);
+      triggerPlayerTile(tile);
+    } else if (winner === "computer") {
+      if (state.skillTurns > 0 && state.skillType === "red") {
+        addLog("❤️ 【勇氣紅・絕對防禦】完美格擋魔王的攻勢！魔王原地罰站且零傷害！", "#fb7185");
+        finishTurn();
+      } else {
+        const bdmg = 140 + steps * 20;
+        state.pHp -= bdmg;
+        state.rage = Math.min(100, state.rage + 35);
+        state.cPos += steps;
+        const tile = board[state.cPos % MAP_SIZE];
+        addLog(`👹 魔王對你造成 <b>${bdmg}</b> 點傷害（怒氣+35%），並抵達【<b>${tile}</b>】！`, "#f87171");
+        if (["許願池", "加速", "傳送門", "金庫", "彩虹橋"].some(k => tile.includes(k))) {
+          state.cPos += 4;
+          addLog("🤖 魔王觸發地圖增益，額外前進 4 格！", "#fca5a5");
+        } else if (["巢", "沼澤", "狼群", "船塢", "裂谷"].some(k => tile.includes(k))) {
+          state.cPos = Math.max(0, state.cPos - 3);
+          addLog("🤖 魔王踩到陷阱，狼狽退後 3 格！", "#93c5fd");
+        }
+        finishTurn();
+      }
+    } else {
+      finishTurn();
+    }
+  }
+
+  function triggerPlayerTile(tile) {
+    if (["女巫", "鍊金"].some(k => tile.includes(k))) {
+      document.getElementById("witch-modal").classList.remove("hidden");
+      return;
+    }
+    if (["金庫", "礦脈", "王座", "遺跡"].some(k => tile.includes(k))) {
+      state.skillTurns++; state.gold += 200; state.pPos += 3;
+      addLog("💰 【發現神話寶庫】獲得 200G！血脈回合 +1，並前進 3 格！", "#fbbf24");
+    } else if (tile.includes("鍛造")) {
+      state.wLv++;
+      addLog(`🔨 【矮人神匠免費代工】你的【${state.wname}】免費升級為 +${state.wLv}！`, "#fbbf24");
+    } else if (["營地", "神泉", "聖地", "棲地"].some(k => tile.includes(k))) {
+      state.skillTurns++; state.pHp = Math.min(state.pMaxHp, state.pHp + 250);
+      addLog("⛺ 【聖地庇護】HP 恢復 250 點，血脈回合 +1！", "#34d399");
+    } else if (tile.includes("許願池")) {
+      const b = rand(4, 7); state.pPos += b; state.rage = Math.min(100, state.rage + 30);
+      addLog(`⛲ 【許願池顯靈】飛躍 ${b} 格，怒氣大增 30%！`, "#60a5fa");
+    } else if (["加速", "雪橇", "彩虹橋", "高塔", "迴廊"].some(k => tile.includes(k))) {
+      state.pPos += 4;
+      addLog("⚡ 【高速通道】神風加持，額外衝刺 4 格！", "#38bdf8");
+    } else if (tile.includes("傳送門")) {
+      const w = rand(6, 12); state.pPos += w;
+      addLog(`🌀 【空間跳躍】穿越傳送門，向前瞬移 ${w} 格！`, "#c084fc");
+    } else if (tile.includes("蟲洞")) {
+      if (state.pPos < state.cPos) {
+        [state.pPos, state.cPos] = [state.cPos, state.pPos];
+        addLog("🌌 【神秘蟲洞大逆轉】時空錯亂！你和魔王的位置直接互換！！", "#e879f9");
+      } else {
+        state.pPos += 6;
+        addLog("🌌 【神秘蟲洞】你處於領先，蟲洞將你向前推進 6 格！", "#c084fc");
+      }
+    } else if (["試煉", "騎士團", "龍神殿", "魔王城", "祭壇"].some(k => tile.includes(k))) {
+      const r = rand(1, 6);
+      if (r >= 4) {
+        state.pPos += 5; state.bHp -= 200;
+        addLog(`⚔️ 【試煉成功(擲出${r})】追加轟炸魔王 200 傷害，前進 5 格！`, "#34d399");
+      } else {
+        state.pPos = Math.max(0, state.pPos - 3);
+        addLog(`⚔️ 【試煉失敗(擲出${r})】被守衛擊退 3 格！`, "#f87171");
+      }
+    } else if (["森林", "狼群", "船塢", "沙漠", "巢", "裂谷", "冰原", "沼澤"].some(k => tile.includes(k))) {
+      state.pHp -= 100; state.pPos = Math.max(0, state.pPos - 2);
+      addLog("☠️ 【遭遇伏擊】受到 100 點傷害並退後 2 格！", "#f87171");
+    } else if (tile.includes("機會")) {
+      const c = rand(1, 3);
+      if (c === 1) { state.pPos += 5; addLog("❓ 【機會卡】撿到筋斗雲，前進 5 格！", "#60a5fa"); }
+      else if (c === 2) { state.cPos = Math.max(0, state.cPos - 5); addLog("❓ 【機會卡】天降隕石砸中魔王，魔王倒退 5 格！", "#60a5fa"); }
+      else { state.gold += 250; addLog("❓ 【機會卡】撿到天界錢袋，獲得 250G！", "#fbbf24"); }
+    } else if (tile.includes("命運")) {
+      const c = rand(1, 3);
+      if (c === 1) { state.pPos += 6; addLog("🔮 【命運之輪：大吉】神龍護送前進 6 格！", "#c084fc"); }
+      else if (c === 2) { state.pPos = Math.max(0, state.pPos - 4); addLog("🔮 【命運之輪：大凶】遭遇時空亂流，倒退 4 格...", "#f87171"); }
+      else { [state.pPos, state.cPos] = [state.cPos, state.pPos]; addLog("🔮 【命運之輪：乾坤大挪移】雙方位置強制互換！", "#e879f9"); }
+    }
+    finishTurn();
+  }
+
+  function resolveWitch(drink) {
+    document.getElementById("witch-modal").classList.add("hidden");
+    if (drink) {
+      if (Math.random() < 0.65) {
+        state.pPos += 7; state.rage = 100;
+        addLog("✨ 【藥水大成功】狂奔 7 格且怒氣直接灌滿 100%！", "#34d399");
+      } else {
+        state.pHp -= 150; state.pPos = Math.max(0, state.pPos - 4);
+        addLog("🐸 【藥水副作用】扣 150 HP 並變成青蛙倒退 4 格...", "#f87171");
+      }
+    } else {
+      addLog("🚶 你禮貌地拒絕了女巫，安全離開。", "#94a3b8");
+    }
+    finishTurn();
+  }
+
+  function finishTurn() {
+    if (state.skillTurns > 0) state.skillTurns--;
+    state.round++;
+    state.busy = false;
+    document.getElementById("roll-btn").disabled = false;
+    updateUI();
+    checkGameOver();
+  }
+
+  function checkGameOver() {
+    if (state.bHp <= 0 || state.pPos >= WIN_STEPS || state.pHp <= 0 || state.cPos >= WIN_STEPS) {
+      document.getElementById("game-screen").classList.add("hidden");
+      document.getElementById("end-screen").classList.remove("hidden");
+      const title = document.getElementById("end-title");
+      const desc = document.getElementById("end-desc");
+
+      if (state.bHp <= 0) {
+        title.textContent = "⚔️ 【武力制霸勝利】";
+        title.style.color = "#fbbf24";
+        desc.innerHTML = `太狂了！<b>${state.pname}</b> 揮舞【+${state.wLv} ${state.wname}】直接把電腦魔王砍成灰燼，稱霸全服！`;
+      } else if (state.pPos >= WIN_STEPS) {
+        title.textContent = "🏆 【競速神話勝利】";
+        title.style.color = "#34d399";
+        desc.innerHTML = `太神啦！<b>${state.pname}</b> 歷經 ${state.round - 1} 回合，率先跑完 50 格地圖兩圈（${state.pPos} 步），甩開魔王奪得總冠軍！`;
+      } else if (state.pHp <= 0) {
+        title.textContent = "💀 【挑戰失敗】";
+        title.style.color = "#f87171";
+        desc.innerHTML = "你的生命值歸零，在魔王的狂笑中倒下了... 記得多買大紅水跟強化武器再來復仇！";
+      } else {
+        title.textContent = "💻 【魔王奪冠】";
+        title.style.color = "#f87171";
+        desc.innerHTML = `很可惜，魔王率先跑完兩圈（${state.cPos} 步）奪走了世界主宰權，下次再戰！`;
+      }
+    }
+  }
+
+  function resetToSetup() {
+    document.getElementById("end-screen").classList.add("hidden");
+    document.getElementById("setup-screen").classList.remove("hidden");
+  }
+</script>
+</body>
+</html>
